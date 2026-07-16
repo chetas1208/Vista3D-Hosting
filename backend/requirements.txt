@@ -1,0 +1,38 @@
+# --- API / service layer (lightweight, no GPU needed) ---
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+sqlalchemy>=2.0
+pydantic>=2.6
+pydantic-settings>=2.2
+python-dotenv>=1.0
+
+# --- Medical image IO ---
+nibabel>=5.2
+SimpleITK>=2.3        # DICOM (.zip) -> NIfTI conversion
+pydicom>=2.4          # DICOM metadata (used via SimpleITK GDCM)
+
+# --- Numerics / preview ---
+numpy>=1.24
+scipy>=1.11
+matplotlib>=3.8       # preview PNG rendering
+tqdm>=4.66
+
+# --- Optional queue backend (SQLite queue is the default; Redis is optional) ---
+redis>=5.0
+rq>=1.16
+
+# --- ML stack ---
+# Install torch SEPARATELY first with the correct CUDA wheels, e.g.:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+# Then:
+monai>=1.4
+einops>=0.7           # required by the VISTA-3D bundle evaluator
+pytorch-ignite>=0.5   # required by the bundle Vista3dEvaluator
+fire>=0.6             # required by `python -m monai.bundle download/run`
+huggingface_hub>=0.23 # bundle download backend
+
+# --- Tests ---
+pytest>=8.0
+httpx>=0.27           # FastAPI TestClient dependency
+requests>=2.31        # used by scripts/test_client.py

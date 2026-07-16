@@ -1,0 +1,79 @@
+# API server + two GPU workers (one per RTX 3090), sharing the SQLite DB and a
+# storage volume. Requires nvidia-container-toolkit on the host.
+#
+#   # Download the bundle on the host first (mounted read-only into containers):
+#   MODEL_ROOT=./models/vista3d bash scripts/download_model.sh ./models/vista3d
+#   docker compose -f docker/docker-compose.yml up --build
+#
+# If Docker GPU passthrough is problematic on your HPC, use the native Python
+# commands in README.md instead.
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: vista3d-api:latest
+    command: uvicorn backend.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - vista3d-data:/data/vista3d-api
+      - ../models:/models:ro
+    environment:
+      STORAGE_ROOT: /data/vista3d-api
+      MODEL_ROOT: /models/vista3d
+      QUEUE_BACKEND: sqlite
+      CORS_ORIGINS: "*"
+      PUBLIC_BASE_URL: http://localhost:8000
+    restart: unless-stopped
+
+  worker0:
+    image: vista3d-api:latest
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    command: python -m backend.worker --gpu 0
+    volumes:
+      - vista3d-data:/data/vista3d-api
+      - ../models:/models:ro
+    environment:
+      STORAGE_ROOT: /data/vista3d-api
+      MODEL_ROOT: /models/vista3d
+      NVIDIA_VISIBLE_DEVICES: "0"
+      CUDA_VISIBLE_DEVICES: "0"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["0"]
+              capabilities: [gpu]
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  worker1:
+    image: vista3d-api:latest
+    command: python -m backend.worker --gpu 1
+    volumes:
+      - vista3d-data:/data/vista3d-api
+      - ../models:/models:ro
+    environment:
+      STORAGE_ROOT: /data/vista3d-api
+      MODEL_ROOT: /models/vista3d
+      NVIDIA_VISIBLE_DEVICES: "1"
+      CUDA_VISIBLE_DEVICES: "0"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["1"]
+              capabilities: [gpu]
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  vista3d-data:
