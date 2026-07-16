@@ -1,5 +1,7 @@
 # VISTA-3D Self-Hosted CT Segmentation API
 
+Short description: a self-hosted VISTA-3D service for GPU-backed CT segmentation jobs with a FastAPI backend, queue-based workers, and a lightweight React frontend.
+
 A production-oriented, self-hosted HTTP API for **NVIDIA / MONAI VISTA-3D** 3D CT
 segmentation, built for an HPC machine with **2× NVIDIA RTX 3090** (24 GB) GPUs.
 
